@@ -18,10 +18,15 @@ Third-party & upstream components
   Used from bmw-cic-mmi/aa/third_party/mbedtls (or MBEDTLS_DIR). At build time,
   patches/mbedtls-3.6.7-x509-utc-offset.patch is applied to a build-directory copy.
 
+Bundled sample certificate:
+* certs/hu.crt and certs/hu.key are copied from bmw-cic-mmi/aa/certs (AAHU.CRT /
+  AAHU.KEY), Copyright (c) 2026 josemalm32 / upstream. They are third-party
+  Android Auto head-unit certificates provided for testing; replace them with
+  your own if you have one.
+
 Not included and not covered by this license:
 * BMW firmware, PSdZData, or OEM shared libraries (libAppFramework.A.so,
   libCoreFramework.A.so, libscreen.so.1, libilmClient.gpp.so.1, libdce.so.1).
 * QNX SDP 6.5.0 toolchain (BlackBerry QNX).
-* Android Auto head-unit certificate and private key (hu.crt / hu.key).
 
 Only use on a vehicle you own, or one whose owner has explicitly authorized you to modify.

@@ -1,5 +1,4 @@
 out/
-certs/
 *.o
 *.so
 *.elf

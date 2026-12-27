@@ -7,7 +7,7 @@
 
 Native Android Auto port from [`bmw-cic-mmi/aa`](https://github.com/wdijahah/bmw-cic-mmi) (CIC HIGH, SH4 / QNX 6.3.2) to BMW NBT EVO (TI OMAP5432 ARMv7 + Jacinto, QNX 6.5.0 SP1, ID5/ID6), following [`nbt-evo-toolkit`](https://github.com/vandelayautollc/nbt-evo-toolkit).
 
-> **Own vehicle only.** Ships no BMW binaries, keys, or AA certificates — you supply QNX SDP 6.5.0, optional carved framework libs, and `hu.crt`/`hu.key`. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).
+> **Own vehicle only.** Ships no BMW binaries or keys — you supply QNX SDP 6.5.0 and optional carved framework libs. A sample AA certificate is bundled in `certs/` (`hu.crt`/`hu.key`); replace with your own if you have one. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).
 
 ## Status
 
@@ -79,7 +79,7 @@ QNX outputs: `out/qnx/nbtevo-aa-stage0.tar` (load proof) and `out/qnx/nbtevo-aa-
 ```bash
 ./scripts/probe_hu.sh <hu-ip>                       # read-only probe
 ./scripts/deploy_ssh.sh <hu-ip> stage0              # verify /tmp/aaplugin_loaded + /tmp/aaplugin_created after ~30s
-./scripts/deploy_ssh.sh <hu-ip> full ~/aa-certs     # full install + hu.crt/hu.key
+./scripts/deploy_ssh.sh <hu-ip> full certs          # full install + bundled hu.crt/hu.key
 ./scripts/rollback_ssh.sh <hu-ip>                   # undo
 ```
 
@@ -89,7 +89,7 @@ On-car items to confirm: USB node path (OMAP vs. Jacinto), `libdce.so.1` ABI, IL
 
 | File | Purpose |
 |---|---|
-| `hu.crt`, `hu.key` | AA head-unit certificate + key (required) |
+| `hu.crt`, `hu.key` | AA head-unit certificate + key (bundled sample; required) |
 | `screen_mode.txt` | `0`=1280×480, `1`=1440×540, `2`=800×480 Split, `3`=800×480 Compat |
 | `video.txt` | `res_enum fps_enum margin_w margin_h dpi [topleft\|center]` |
 | `geom.txt` | `sx sy sw sh dx dy dw dh` |

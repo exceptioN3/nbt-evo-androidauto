@@ -34,6 +34,7 @@ SSH_OPTS = [
     "-o", "ConnectTimeout=10",
 ]
 DEFAULT_CERTS = Path.home() / "aa-certs"
+BUNDLED_CERTS = ROOT / "certs"
 
 PROBE_REMOTE = r'''
 echo "=== UNAME / MOUNTS ==="
@@ -211,8 +212,9 @@ def check_env(verbose=True):
     line(have_sub, "submodules present", "run: git submodule update --init --recursive")
     line(bool(qnx), "QNX SDP 6.5.0 found", "needed only for --target qnx build")
     line(tarballs, "QNX packages already built", "run the QNX build first (or use prebuilt out/qnx/*.tar)")
-    certs = DEFAULT_CERTS / "hu.crt"
-    line(certs.is_file(), f"certificate in {DEFAULT_CERTS}", "put hu.crt + hu.key there (needed for install)")
+    certs_ok = (BUNDLED_CERTS / "hu.crt").is_file() or (DEFAULT_CERTS / "hu.crt").is_file()
+    line(certs_ok, "Android Auto certificate found (bundled or ~/aa-certs)",
+         "put hu.crt + hu.key in certs/ or ~/aa-certs")
 
     say()
     say("  Deploy/rollback work on any OS with an ssh client.")
@@ -302,10 +304,13 @@ def _tar_bytes(files):
 
 
 def _check_certs(certs_dir):
-    certs_dir = Path(certs_dir).expanduser()
-    crt, key = certs_dir / "hu.crt", certs_dir / "hu.key"
-    if crt.is_file() and key.is_file():
-        return certs_dir
+    if certs_dir is not None:
+        d = Path(certs_dir).expanduser()
+        if (d / "hu.crt").is_file() and (d / "hu.key").is_file():
+            return d
+    for d in (BUNDLED_CERTS, DEFAULT_CERTS):
+        if (d / "hu.crt").is_file() and (d / "hu.key").is_file():
+            return d
     return None
 
 
@@ -321,26 +326,11 @@ def do_deploy(ip, mode, certs_dir=None):
         return False
 
     if mode == "full":
-        if certs_dir is None:
-            certs_dir = DEFAULT_CERTS
         certs_dir = _check_certs(certs_dir)
         if not certs_dir:
-            sample = ROOT / "bmw-cic-mmi/aa/certs"
-            if (sample / "AAHU.CRT").is_file():
-                say(f"  No hu.crt/hu.key in {DEFAULT_CERTS}.")
-                if confirm(f"Copy sample certs from {sample.relative_to(ROOT)} for testing?"):
-                    certs_dir = DEFAULT_CERTS
-                    certs_dir.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(sample / "AAHU.CRT", certs_dir / "hu.crt")
-                    shutil.copyfile(sample / "AAHU.KEY", certs_dir / "hu.key")
-                    try:
-                        os.chmod(certs_dir / "hu.key", 0o600)
-                    except OSError:
-                        pass
-                    certs_dir = _check_certs(certs_dir)
-            if not certs_dir:
-                fail("hu.crt / hu.key missing — put them in ~/aa-certs (see INSTALL.md)")
-                return False
+            fail("hu.crt / hu.key missing — put them in certs/ or ~/aa-certs (see INSTALL.md)")
+            return False
+        info(f"using certificate from {certs_dir}")
 
     say("  1) Streaming package to car...")
     r = ssh_run(ip, "rm -rf /tmp/aa_stage && mkdir -p /tmp/aa_stage && cd /tmp/aa_stage && bsdtar -xf -",
@@ -418,7 +408,7 @@ def menu():
                 if confirm("Deploy Stage 0 now?"):
                     do_deploy(ip, "stage0")
             elif choice == "6":
-                certs = ask("Certificate folder", str(DEFAULT_CERTS))
+                certs = ask("Certificate folder (empty = bundled)", "")
                 if confirm("Install full Android Auto now?"):
                     do_deploy(ip, "full", certs)
             elif choice == "7":
@@ -436,7 +426,7 @@ def main():
     ap.add_argument("command", nargs="?", default=None,
                     choices=("check", "test", "build", "probe", "stage0", "install", "rollback", "all"))
     ap.add_argument("--ip", help="head unit IP address")
-    ap.add_argument("--certs", default=str(DEFAULT_CERTS), help="folder with hu.crt + hu.key")
+    ap.add_argument("--certs", default="", help="folder with hu.crt + hu.key (default: bundled certs/)")
     ap.add_argument("--yes", action="store_true", help="skip confirmations")
     args = ap.parse_args()
 
