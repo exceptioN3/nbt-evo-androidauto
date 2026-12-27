@@ -148,15 +148,11 @@ static int sim_read_frame(phone_sim_t *s, mbedtls_ssl_context *ssl,
     return 0;
 }
 
-static int sim_send_msg(phone_sim_t *s, mbedtls_ssl_context *ssl, int enc,
-                        int ch, int fl, int msgid, const unsigned char *body, size_t n) {
-    unsigned char plain[16384 + 2];
-    unsigned char frame[4 + 20480];
+static int sim_send_frame(phone_sim_t *s, mbedtls_ssl_context *ssl, int enc,
+                          int ch, int fl, const unsigned char *plain, size_t plen, size_t total) {
+    unsigned char frame[8 + 20480];
     const unsigned char *pay = plain;
-    size_t plen = n + 2;
-    plain[0] = (unsigned char)(msgid >> 8);
-    plain[1] = (unsigned char)msgid;
-    if (n) memcpy(plain + 2, body, n);
+    size_t hdr = (fl & 3) == 1 ? 8 : 4;
     if (enc) {
         if (mbedtls_ssl_write(ssl, plain, plen) != (int)plen) return -1;
         pay = s->tout;
@@ -168,8 +164,25 @@ static int sim_send_msg(phone_sim_t *s, mbedtls_ssl_context *ssl, int enc,
     frame[1] = (unsigned char)fl;
     frame[2] = (unsigned char)(plen >> 8);
     frame[3] = (unsigned char)plen;
-    memcpy(frame + 4, pay, plen);
-    return sp_send(&s->fd, frame, (int)(4 + plen)) == (int)(4 + plen) ? 0 : -1;
+    if (hdr == 8) {
+        frame[4] = (unsigned char)(total >> 24);
+        frame[5] = (unsigned char)(total >> 16);
+        frame[6] = (unsigned char)(total >> 8);
+        frame[7] = (unsigned char)total;
+    }
+    if (plen > sizeof frame - hdr) return -1;
+    memcpy(frame + hdr, pay, plen);
+    return sp_send(&s->fd, frame, (int)(hdr + plen)) == (int)(hdr + plen) ? 0 : -1;
+}
+
+static int sim_send_msg(phone_sim_t *s, mbedtls_ssl_context *ssl, int enc,
+                        int ch, int fl, int msgid, const unsigned char *body, size_t n) {
+    unsigned char plain[16384 + 2];
+    if (n > sizeof plain - 2) return -1;
+    plain[0] = (unsigned char)(msgid >> 8);
+    plain[1] = (unsigned char)msgid;
+    if (n) memcpy(plain + 2, body, n);
+    return sim_send_frame(s, ssl, enc, ch, fl, plain, n + 2, n + 2);
 }
 
 static int dummy_ent(void *d, unsigned char *o, size_t n, size_t *olen) {
@@ -287,7 +300,17 @@ static void *phone_sim_thread(void *arg) {
         h264[17]=0; h264[18]=0; h264[19]=0; h264[20]=1; h264[21]=0x68; h264[22]=0xCE; h264[23]=0x38; h264[24]=0x80;
         /* IDR: 00 00 00 01 65 88 84 21 A0 */
         h264[25]=0; h264[26]=0; h264[27]=0; h264[28]=1; h264[29]=0x65; h264[30]=0x88; h264[31]=0x84; h264[32]=0x21; h264[33]=0xA0;
-        if (sim_send_msg(s, &ssl, 1, 3, 3, 0x0000, h264, 34) != 0) goto done;
+        /* Split inside the SPS, with a control message and a gap longer than
+         * the 20 ms session poll. The final fragment alone is not valid video. */
+        unsigned char video[36] = {0, 0};
+        memcpy(video + 2, h264, 34);
+        if (sim_send_frame(s, &ssl, 1, 3, 1, video, 16, sizeof video)) goto done;
+        if (sim_send_msg(s, &ssl, 1, 0, 3, 0x000b, 0, 0)) goto done;
+        if (sim_read_frame(s, &ssl, &ch, &fl, buf, sizeof buf, &n)) goto done;
+        if (ch != 0 || n < 2 || buf[0] != 0 || buf[1] != 0x0c) goto done;
+        if (sim_send_frame(s, &ssl, 1, 3, 0, video + 16, 12, 0)) goto done;
+        usleep(60000);
+        if (sim_send_frame(s, &ssl, 1, 3, 2, video + 28, 8, 0)) goto done;
         if (sim_read_frame(s, &ssl, &ch, &fl, buf, sizeof buf, &n) != 0) goto done;
         if (ch == 3 && (((int)buf[0] << 8) | buf[1]) == 0x8004) s->got_video_ack = 1;
     }

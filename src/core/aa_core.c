@@ -47,6 +47,11 @@ enum {
 #define EVO_RXCAP (1024u * 1024u)
 
 typedef struct {
+    unsigned char *data;
+    size_t len, cap;
+} aa_partial_t;
+
+typedef struct {
     aa_transport_t *t;
     const aa_session_cfg_t *cfg;
     aa_log_fn lg;
@@ -57,6 +62,7 @@ typedef struct {
     unsigned char *msg;
     size_t msgn;
     int msg_ch, msg_flags;
+    aa_partial_t partial[8]; /* channels 0..7, independent of polling timeouts */
     unsigned char tin[65536];
     size_t tin_r, tin_w;
     unsigned char tout[65536];
@@ -229,7 +235,6 @@ static int send_msg(aa_t *a, int ch, int ctrl, int msgid, const unsigned char *b
  * Returns 1 on message, 0 on timeout, <0 on error. */
 static int read_msg(aa_t *a, int timeout_ms) {
     int waited = 0;
-    a->msgn = 0;
     for (;;) {
         while (a->rxn >= 4) {
             int ch = a->rx[0], fl = a->rx[1];
@@ -240,6 +245,7 @@ static int read_msg(aa_t *a, int timeout_ms) {
                 return -2;
             }
             if (a->rxn < hdr + sz) break;
+            a->msgn = 0;
             if (fl & F_ENC) {
                 if (!a->ssl) {
                     /* Drop stale encrypted frames left over from a previous session. */
@@ -272,7 +278,35 @@ static int read_msg(aa_t *a, int timeout_ms) {
             a->rxn -= hdr + sz;
             a->msg_ch = ch;
             a->msg_flags = fl;
-            if (fl & F_LAST) return 1;
+            if ((fl & F_COMPLETE) == F_COMPLETE) return 1;
+
+            /* Other channels may deliver complete messages between video fragments.
+             * Keep decrypted bytes across both dispatch and transport timeouts. */
+            if (ch >= (int)(sizeof a->partial / sizeof a->partial[0])) return -2;
+            {
+                aa_partial_t *part = &a->partial[ch];
+                size_t total;
+                if (fl & F_FIRST) part->len = 0;
+                else if (!part->len) return -2;
+                if (!a->msgn || a->msgn > EVO_RXCAP - part->len) return -2;
+                total = part->len + a->msgn;
+                if (fl & F_LAST) {
+                    memmove(a->msg + part->len, a->msg, a->msgn);
+                    memcpy(a->msg, part->data, part->len);
+                    a->msgn = total;
+                    part->len = 0;
+                    return 1;
+                }
+                if (total > part->cap) {
+                    size_t cap = total > EVO_RXCAP / 2 ? EVO_RXCAP : total * 2;
+                    unsigned char *data = realloc(part->data, cap);
+                    if (!data) return -2;
+                    part->data = data;
+                    part->cap = cap;
+                }
+                memcpy(part->data + part->len, a->msg, a->msgn);
+                part->len = total;
+            }
         }
         if (waited >= timeout_ms) return 0;
         if (a->cfg && a->cfg->stop_flag && *a->cfg->stop_flag) return -5;
@@ -1092,5 +1126,7 @@ out:
     mbedtls_entropy_free(&ent);
     free(a.rx);
     free(a.msg);
+    for (i = 0; i < (int)(sizeof a.partial / sizeof a.partial[0]); ++i)
+        free(a.partial[i].data);
     return stage;
 }
