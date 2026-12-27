@@ -2,9 +2,11 @@
 
 # NBT EVO Android Auto (`HU_NBT2`)
 
-Native **Android Auto** port from [`bmw-cic-mmi/aa`](https://github.com/wdijahah/bmw-cic-mmi) (BMW CIC HIGH, SH4 / QNX 6.3.2) to the **BMW NBT EVO** head unit (**TI OMAP5432 ARMv7 + Jacinto, QNX Neutrino 6.5.0 SP1**, ID5/ID6), built against the ABI and LMPC-safe deployment discipline of [`nbt-evo-toolkit`](https://github.com/vandelayautollc/nbt-evo-toolkit).
+> 📖 **New here? Start with the step-by-step installation tutorial: [INSTALL.md](INSTALL.md).**
+>
+> Your head unit needs SSH enabled first — you can do that with [nbt-evo-ssh-unlocker](https://github.com/Xayanix/nbt-evo-ssh-unlocker).
 
-> **New here?** Step-by-step guide for beginners: [INSTALL.md](INSTALL.md).
+Native **Android Auto** port from [`bmw-cic-mmi/aa`](https://github.com/wdijahah/bmw-cic-mmi) (BMW CIC HIGH, SH4 / QNX 6.3.2) to the **BMW NBT EVO** head unit (**TI OMAP5432 ARMv7 + Jacinto, QNX Neutrino 6.5.0 SP1**, ID5/ID6), built against the ABI and LMPC-safe deployment discipline of [`nbt-evo-toolkit`](https://github.com/vandelayautollc/nbt-evo-toolkit).
 
 > **Owner's own vehicle only.** Only deploy or test on a head unit you own (or are explicitly authorized to modify). Ships **no** BMW binaries, keys, or Android Auto head-unit certificates — you supply your own QNX SDP 6.5.0, optional carved framework libraries, and `hu.crt`/`hu.key`. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md).
 

@@ -22,7 +22,7 @@ A plugin for the BMW infotainment head unit (**NBT EVO** with ID5/ID6) that show
 | `git`, `python3`, `gcc`, `g++` | Downloading and building | Package manager: `sudo apt install git python3 build-essential` |
 | **QNX SDP 6.5.0** (only for the car build) | Translates the programs for the car (ARM/QNX) | BlackBerry QNX (free download after registration) |
 | An **Android Auto certificate** (`hu.crt` + `hu.key`) | The phone uses it to verify the head unit is trusted | Not included in the project — see [Step 4](#4-get-a-certificate) |
-| Your car with **OPT_DEBUG SSH** (IP address) | To copy files onto the car | See below |
+| Your car with **SSH enabled** (IP address) | To copy files onto the car | Enable it with [nbt-evo-ssh-unlocker](https://github.com/Xayanix/nbt-evo-ssh-unlocker) (see below) |
 | USB cable + Android phone with Android Auto | For testing | — |
 
 **What you do NOT need:** BMW firmware, PSdZData, special cables, or a laptop inside the car.
@@ -121,7 +121,9 @@ out/qnx/nbtevo-aa-full.tar     ← the actual Android Auto
 
 ## 6. Prepare the car: find the IP address
 
-Your car must be reachable on the network and allow SSH (user `root`) ("OPT_DEBUG"). Find the IP address e.g. in your router (Fritzbox → devices) or with:
+**SSH must be enabled on your head unit.** If it isn't, you can enable it with [nbt-evo-ssh-unlocker](https://github.com/Xayanix/nbt-evo-ssh-unlocker) — follow the instructions in that repository.
+
+Once SSH is enabled, your car must be reachable on the network and allow SSH (user `root`). Find the IP address e.g. in your router (Fritzbox → devices) or with:
 
 ```bash
 ip neigh | grep -i 192.168
@@ -201,7 +203,7 @@ This moves the plugin folder out of the active path and restarts the UI — the 
 | `QNX SDP 6.5.0 not configured` | QNX environment not loaded | `source /path/to/qnx650/qnxsdp-env.sh` |
 | `ntoarm-gcc not found` | Wrong QNX version / path | Check that QNX SDP 6.5.0 is installed |
 | `hu.crt/hu.key missing` | Certificate missing on the car | `./scripts/deploy_ssh.sh <IP> full ~/aa-certs` |
-| `Permission denied (publickey)` / SSH fails | SSH not enabled on the car | Enable OPT_DEBUG on the car, check IP |
+| `Permission denied (publickey)` / SSH fails | SSH not enabled on the car | Enable SSH with [nbt-evo-ssh-unlocker](https://github.com/Xayanix/nbt-evo-ssh-unlocker), check IP |
 | `Connection timed out` | Wrong IP / different network | Check IP in router, same Wi-Fi |
 | Stage 0: `/tmp/aaplugin_loaded` missing | Plugin was not loaded | Inspect probe file; logs: `ssh root@<IP> 'sloginfo \| grep -i aa'` |
 | Screen stays black | Decoder issue | Set `/var/nbtevo_aa/decoder.txt` → `null` (test pattern) or `openh264` |
