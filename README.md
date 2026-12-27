@@ -48,6 +48,16 @@ Missing for real wireless AA:
 * mDNS/NSD (`_android-auto._tcp`) and Bluetooth credential handshake
 * Test coverage — `aa_tcp.c` is compiled but not exercised by the test suite
 
+## Installer
+
+Universal interactive installer (Linux / macOS / Windows, Python 3 stdlib + `ssh`):
+
+```bash
+python3 installer.py          # or install.bat on Windows, install.command on macOS
+```
+
+Menu: prerequisites, host tests, QNX build, probe, Stage 0, full install, rollback. Also scriptable: `python3 installer.py <check|test|build|probe|stage0|install|rollback> --ip <CAR-IP> [--certs DIR] [--yes]`.
+
 ## Building
 
 ```bash

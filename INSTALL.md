@@ -8,6 +8,21 @@ Step-by-step setup for beginners.
 > * QNX build and on-car install are **untested** so far.
 > * **SSH must be enabled on your head unit** — use [nbt-evo-ssh-unlocker](https://github.com/Xayanix/nbt-evo-ssh-unlocker).
 
+## Quick start: the installer (Linux / macOS / Windows)
+
+A universal interactive installer is included (Python 3 stdlib + system `ssh`):
+
+```bash
+python3 installer.py          # Linux / macOS
+install.command               # macOS (double-click)
+install.bat                   # Windows
+```
+
+It offers: check prerequisites, host test, QNX build, probe, Stage 0, full install, rollback.
+Scriptable too: `python3 installer.py check|test|build|probe|stage0|install|rollback --ip <CAR-IP> [--certs ~/aa-certs] [--yes]`.
+
+Deploy/rollback work on all three OSes; host tests need a C compiler; the QNX cross-build needs QNX SDP 6.5.0 (Linux/Windows).
+
 ## What you need
 
 * Linux PC with `git`, `python3`, `gcc`, `g++` (`sudo apt install git python3 build-essential`)
