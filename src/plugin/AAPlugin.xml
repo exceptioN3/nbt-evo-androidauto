@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NBT EVO Android Auto RA Plugin DescFile.
+     Uses exclusively carve-verified NBT EVO HmiMain3D grammar elements
+     (see nbt-evo-toolkit/capabilities/plugins/docs/03-descfile-xml-reference.md).
+     All IDs are globally unique across this pluginApp. -->
+<pluginApps>
+  <pluginApp applicationType="VehicleInformation" applicationWeight="200" text="Android Auto">
+    <comment/>
+    <entryButton action="30" id="1">
+      <properties>
+        <property id="23" value="2"/>
+      </properties>
+    </entryButton>
+
+    <actions>
+      <hmiAction id="30" target="100"/>  <!-- entry -> Android Auto main screen -->
+      <hmiAction id="31" target="110"/>  <!-- navigate -> AA Active screen -->
+      <raAction  id="40"/>               <!-- Connect / Resume AA -->
+      <raAction  id="41"/>               <!-- Disconnect (ByeBye) -->
+      <raAction  id="42"/>               <!-- Screen Mode cycle -->
+      <raAction  id="43"/>               <!-- Audio Mode (BT A2DP / AA USB) -->
+      <raAction  id="44"/>               <!-- Logging ON/OFF -->
+      <raAction  id="45"/>               <!-- Autoconnect ON/OFF -->
+      <raAction  id="46"/>               <!-- OPTION: Show AA Screen -->
+      <raAction  id="47"/>               <!-- OPTION: Touchscreen ON/OFF -->
+      <raAction  id="48"/>               <!-- Reserved: key handler -->
+    </actions>
+
+    <models>
+      <raDataModel id="60"/>                         <!-- Single-line live status -->
+      <raListModel id="61" modelType="Richtext"/>    <!-- Multi-line config & telemetry -->
+    </models>
+
+    <events>
+      <focusEvent id="80" target="110"/> <!-- Focus AA Active state -->
+      <focusEvent id="81" target="100"/> <!-- Return to Android Auto menu -->
+    </events>
+
+    <hmiStates>
+      <hmiState id="100" text="Android Auto">
+        <layoutGroups>
+          <layoutGroup name="List" width="700"/>
+        </layoutGroups>
+        <optionComponents>
+          <button id="19" action="46" text="Show Android Auto"/>
+          <button id="20" action="47" text="Toggle Touchscreen"/>
+        </optionComponents>
+        <components>
+          <button id="11" action="40" text="Connect">
+            <properties><property id="2" value="true"/></properties>
+          </button>
+          <button id="12" action="41" text="Disconnect">
+            <properties><property id="2" value="false"/></properties>
+          </button>
+          <button id="13" action="42" text="Screen Mode"/>
+          <button id="14" action="43" text="Audio Mode"/>
+          <button id="15" action="44" text="Logging"/>
+          <button id="16" action="45" text="Autoconnect"/>
+          <label id="17" model="60">
+            <properties>
+              <property id="20" value="720"/>
+              <property id="21" value="64"/>
+              <property id="9"  value="520"/>
+              <property id="10" value="48"/>
+            </properties>
+          </label>
+          <list id="18" model="61">
+            <properties>
+              <property id="2"  value="false"/>
+              <property id="20" value="720"/>
+              <property id="21" value="128"/>
+              <property id="9"  value="520"/>
+              <property id="10" value="320"/>
+            </properties>
+          </list>
+        </components>
+      </hmiState>
+
+      <!-- Active projection placeholder state: while focused/visible, nbtevo_aa_display
+           composites the Android Auto ILM layer on top of Screen 0. Pressing BACK or MENU
+           fires focus/visibility=false and hides the overlay while keeping AA running. -->
+      <hmiState id="110" parentId="100" text="Android Auto">
+        <components>
+          <label id="111" model="60"/>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>

@@ -1,0 +1,6 @@
+[submodule "bmw-cic-mmi"]
+	path = bmw-cic-mmi
+	url = https://github.com/wdijahah/bmw-cic-mmi.git
+[submodule "nbt-evo-toolkit"]
+	path = nbt-evo-toolkit
+	url = https://github.com/vandelayautollc/nbt-evo-toolkit.git
